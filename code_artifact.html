@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منظومة التأهيل والتدريب بالباركود</title>
+  <!-- خط عربي حديث ومريح للقراءة -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS عبر CDN لتنسيق سريع ونظيف -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      font-family: 'Cairo', sans-serif;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #f4f7f5;
+      color: #142822;
+      margin: 0;
+      padding: 0;
+    }
+    .barcode-bars {
+      background-image: repeating-linear-gradient(
+        90deg,
+        #142822 0px,
+        #142822 2px,
+        transparent 2px,
+        transparent 4px,
+        #142822 4px,
+        #142822 5px,
+        transparent 5px,
+        transparent 8px,
+        #142822 8px,
+        #142822 11px,
+        transparent 11px,
+        transparent 13px
+      );
+      height: 44px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- الحاوية الرئيسية للتطبيق -->
+  <div id="app" class="flex-1 flex flex-col"></div>
+
+  <!-- إشعار منبثق خفيف بدل التنبيهات التقليدية -->
+  <div
+    id="toastBanner"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] bg-[#142822] text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400/30 text-xs font-bold text-center transition-all"
+  ></div>
+
+  <script>
+    // =========================================================================
+    // 1. الحالة العامة للتطبيق (State) وإعدادات المنطقة والعملة التلقائية
+    // =========================================================================
+    const initialPrograms = [
+      // 8 برامج أساسية في التأهيل والتربية الخاصة والدعم
+      { id: 'PRG-01', title: 'التدخل المبكر وتنمية المهارات', category: 'برامج أساسية', priceEGP: 1800, priceUSD: 55, discountPercent: 0, status: 'open', description: 'بناء خطط التدخل المبكر للانتباه والتواصل واللعب الوظيفي والمهارات الحياتية.' },
+      { id: 'PRG-02', title: 'تعديل السلوك وإدارة المشكلات السلوكية', category: 'برامج أساسية', priceEGP: 1800, priceUSD: 55, discountPercent: 10, status: 'open', description: 'تحليل السلوك وتطبيق استراتيجيات التعزيز والحد من السلوكيات غير المرغوبة.' },
+      { id: 'PRG-03', title: 'اضطراب طيف التوحد والتأهيل الشامل', category: 'برامج أساسية', priceEGP: 2200, priceUSD: 65, discountPercent: 0, status: 'open', description: 'فهم خصائص التوحد وبناء بيئة داعمة وبرامج تواصل وسلوك متكاملة.' },
+      { id: 'PRG-04', title: 'التخاطب وتنمية اللغة والنطق', category: 'برامج أساسية', priceEGP: 2000, priceUSD: 60, discountPercent: 0, status: 'open', description: 'تنمية الحصيلة اللغوية وتحسين النطق ومهارات التواصل اللفظي وغير اللفظي.' },
+      { id: 'PRG-05', title: 'صعوبات التعلم (قراءة - كتابة - حساب)', category: 'برامج أساسية', priceEGP: 1900, priceUSD: 58, discountPercent: 0, status: 'open', description: 'تشخيص وتدريب مهارات القراءة والكتابة والرياضيات بأساليب متدرجة.' },
+      { id: 'PRG-06', title: 'التكامل الحسي والمهارات الحركية', category: 'برامج أساسية', priceEGP: 1900, priceUSD: 58, discountPercent: 0, status: 'open', description: 'معالجة الاستجابات الحسية وتطوير التآزر الحركي الدقيق والكبير.' },
+      { id: 'PRG-07', title: 'الإرشاد الأسري ودعم أولياء الأمور', category: 'برامج أساسية', priceEGP: 1500, priceUSD: 45, discountPercent: 0, status: 'open', description: 'إشراك الأسرة بفاعلية في تنفيذ الخطط والواجبات المنزلية وتخفيف الضغوط.' },
+      { id: 'PRG-08', title: 'التقييم والقياس النفسي والتربوي', category: 'برامج أساسية', priceEGP: 2100, priceUSD: 62, discountPercent: 0, status: 'open', description: 'تطبيق وتفسير المقاييس السلوكية والنمائية والقدرات وبناء التقارير.' },
+
+      // مساران مفتوحان باسم «الشامل» لدمج أكثر من برنامج في دراسة واحدة
+      { id: 'CMP-01', title: 'الدبلوم الشامل للتأهيل والتربية الخاصة', category: 'مسارات الشامل', priceEGP: 4800, priceUSD: 140, discountPercent: 15, status: 'open', description: 'مسار مدمج يجمع بين التدخل المبكر، تعديل السلوك، التوحد، والتكامل الحسي.' },
+      { id: 'CMP-02', title: 'الدبلوم الشامل للتقييم والتدخل والعلاج', category: 'مسارات الشامل', priceEGP: 5200, priceUSD: 150, discountPercent: 10, status: 'open', description: 'مسار متكامل يربط القياس والتشخيص وبناء الخطط الفردية وتنفيذ الجلسات.' },
+
+      // الكوتشينج وإعداد المدربين
+      { id: 'COA-01', title: 'دبلوم الكوتشينج (Coaching) المهني والأسري', category: 'الكوتشينج والمدربين', priceEGP: 2600, priceUSD: 75, discountPercent: 0, status: 'open', description: 'مهارات الكوتشينج وصناعة الأهداف وتوجيه الأفراد والأسر نحو نتائج عملية.' },
+      { id: 'TOT-01', title: 'إعداد المدربين (TOT) في التأهيل والتدريب', category: 'الكوتشينج والمدربين', priceEGP: 3000, priceUSD: 85, discountPercent: 0, status: 'open', description: 'تصميم الحقائب التدريبية وتقديم الورش وإدارة المتدربين بثقة واحتراف.' },
+
+      // 8 برامج تربوية وبرامج المعلمين
+      { id: 'EDU-01', title: 'التأهيل التربوي لغير الحاصلين على مؤهل تربوي', category: 'برامج المعلمين', priceEGP: 2200, priceUSD: 65, discountPercent: 0, status: 'open', description: 'أسس التربية وعلم النفس التربوي وإدارة الصف وطرق التدريس الحديثة.' },
+      { id: 'EDU-02', title: 'إعداد معلمي الرياضيات باللغة الإنجليزية (Math)', category: 'برامج المعلمين', priceEGP: 2400, priceUSD: 70, discountPercent: 0, status: 'open', description: 'مصطلحات واستراتيجيات تدريس الرياضيات باللغة الإنجليزية بوضوح وتطبيق عملي.' },
+      { id: 'EDU-03', title: 'إعداد معلمي العلوم باللغة الإنجليزية (Science)', category: 'برامج المعلمين', priceEGP: 2400, priceUSD: 70, discountPercent: 0, status: 'open', description: 'تقديم المفاهيم العلمية والتجارب والأنشطة باللغة الإنجليزية للمراحل الدراسية.' },
+      { id: 'EDU-04', title: 'إعداد معلمي الدراسات باللغة الإنجليزية (Social Studies)', category: 'برامج المعلمين', priceEGP: 2300, priceUSD: 68, discountPercent: 0, status: 'open', description: 'تدريس التاريخ والجغرافيا والمفاهيم الاجتماعية باللغة الإنجليزية بأسلوب تفاعلي.' },
+      { id: 'EDU-05', title: 'تأهيل معلمي اللغة الإنجليزية (English Teachers)', category: 'برامج المعلمين', priceEGP: 2300, priceUSD: 68, discountPercent: 0, status: 'open', description: 'مهارات تدريس القواعد والمفردات والقراءة والمحادثة وبناء خطط الدروس.' },
+      { id: 'EDU-06', title: 'إعداد معلمي رياض الأطفال الشاملة', category: 'برامج المعلمين', priceEGP: 2100, priceUSD: 62, discountPercent: 0, status: 'open', description: 'التعلم باللعب ورعاية أطفال الروضة وتهيئة بيئة صفية آمنة وشاملة.' },
+      { id: 'EDU-07', title: 'إعداد معلمي موجة منتسوري الشاملة', category: 'برامج المعلمين', priceEGP: 2700, priceUSD: 80, discountPercent: 0, status: 'open', description: 'فلسفة منتسوري وأدوات الحياة العملية والحسية واللغوية والرياضية.' },
+      { id: 'EDU-08', title: 'إعداد معلمي اللغة العربية للناطقين بغيرها', category: 'برامج المعلمين', priceEGP: 2200, priceUSD: 65, discountPercent: 0, status: 'open', description: 'منهجية تعليم العربية لغير الناطقين بها من المهارات الأساسية حتى الطلاقة.' }
+    ];
+
+    const scalesCatalog = [
+      {
+        id: 'SCALE-ABU-HATAB',
+        name: 'اختبار أبو حطب / أبو حسيبة (تقدير السلوك والمشكلات السلوكية)',
+        target: 'الأطفال والمراهقون (تقييم السلوك والانفعالات)',
+        steps: '1. جمع بيانات السلوك من الأسرة والمعلم. 2. تقدير تكرار وشدة البنود السلوكية. 3. تحديد الأولويات السلوكية لبناء خطة التدخل.'
+      },
+      {
+        id: 'SCALE-VINELAND',
+        name: 'مقياس فينلاند للسلوك التكيفي (Vineland)',
+        target: 'تقييم المهارات التكيفية اليومية',
+        steps: '1. مقابلة ولي الأمر أو القائم بالرعاية. 2. رصد مهارات التواصل والحياة اليومية والتنشئة والحركة. 3. مقارنة الأداء بالمعايير العمرية.'
+      },
+      {
+        id: 'SCALE-CARS',
+        name: 'مقياس كارز لتقدير التوحد في الطفولة (CARS)',
+        target: 'تقدير شدة سمات التوحد وتصنيفها',
+        steps: '1. ملاحظة مباشرة للطفل + مراجعة تاريخ الحالة. 2. تقييم البنود السلوكية والحسية والاجتماعية. 3. استخراج الدرجة الكلية لتحديد مستوى الشدة.'
+      },
+      {
+        id: 'SCALE-GARS',
+        name: 'مقياس جيليام لتقدير اضطراب التوحد (GARS)',
+        target: 'تقدير احتمالية وشدة سمات التوحد',
+        steps: '1. استيفاء الاستبيان من الملاحظين المباشرين للطفل. 2. حساب الدرجات الفرعية والمؤشر العام. 3. ربط النتائج بالتوصيات التربوية والعلاجية.'
+      }
+    ];
+
+    const state = {
+      activeTab: 'home', // 'home' | 'programs' | 'role' | 'key' | 'admin'
+      activeRole: 'specialist', // 'learner' | 'specialist' | 'parent' | 'admin'
+      specialistOnlyView: false,
+      phoneInput: '+201012345678',
+      otpSent: false,
+      otpCode: '',
+      userName: 'مستخدم المنظومة',
+      userRegion: 'EG', // 'EG' => ج.م | 'INTL' => $
+      barcodeId: 'BC-EG-84920',
+      searchQuery: '',
+      selectedCategory: 'الكل',
+      programs: initialPrograms.map(p => ({ ...p })),
+      enrollments: [
+        { id: 'ENR-501', programTitle: 'تعديل السلوك وإدارة المشكلات السلوكية', status: 'نشط ومعتمد', barcode: 'BC-EG-84920' }
+      ],
+      paymentRecords: [
+        {
+          id: 'PAY-9001',
+          programTitle: 'تعديل السلوك وإدارة المشكلات السلوكية',
+          amountLabel: '1620 ج.م',
+          methodLabel: 'تحويل / محفظة إلكترونية',
+          reference: 'TX-448291',
+          status: 'مؤكد',
+          barcode: 'BC-EG-84920',
+          userName: 'مستخدم المنظومة'
+        }
+      ],
+      pendingApprovals: [
+        { id: 'APR-101', name: 'أ. سارة محمود', role: 'أخصائي', program: 'الدبلوم الشامل للتأهيل والتربية الخاصة', barcode: 'BC-EG-33019', status: 'بانتظار الاعتماد' },
+        { id: 'APR-102', name: 'أ. كريم منصور', role: 'معلم / متدرب', program: 'إعداد معلمي الرياضيات باللغة الإنجليزية (Math)', barcode: 'BC-INTL-77412', status: 'بانتظار الاعتماد' }
+      ],
+      checkoutProgramId: null,
+      checkoutMethod: 'wallet',
+      checkoutReference: '',
+      specialistCases: [
+        { id: 'CS-1', child: 'آدم (6 سنوات)', symptom: 'تشتت انتباه + اندفاعية', homePlan: 'مهمة بصرية قصيرة 10 دقائق بعد العصر' },
+        { id: 'CS-2', child: 'ليلى (4 سنوات)', symptom: 'تأخر نطق وتواصل بصري', homePlan: 'تشجيع الطلب اللفظي أثناء اللعب بالدمى' }
+      ],
+      newCaseChild: '',
+      newCaseSymptom: '',
+      newCaseHomePlan: '',
+      selectedScaleId: 'SCALE-ABU-HATAB',
+      scaleNotes: '',
+      specialistSession: null
+    };
+
+    // دالة إظهار إشعار سريع بدون استخدام alert
+    let toastTimeout = null;
+    function showToast(message) {
+      try {
+        const el = document.getElementById('toastBanner');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.remove('hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 3200);
+      } catch (e) {
+        // تجاهل أي خطأ بسيط في واجهة الإشعار
+      }
+    }
+
+    // تحديد المنطقة والعملة تلقائياً من رقم الواتساب (مصر => ج.م ، خارج مصر => $)
+    function detectRegionFromPhone(phone) {
+      const cleaned = String(phone || '').replace(/\s+/g, '');
+      if (cleaned.startsWith('+201') || cleaned.startsWith('201') || /^01[0125]\d{8}$/.test(cleaned)) {
+        return 'EG';
+      }
+      return 'INTL';
+    }
+
+    function applyPhoneRegionDetection(phoneVal) {
+      state.phoneInput = phoneVal;
+      const detected = detectRegionFromPhone(phoneVal);
+      if (state.userRegion !== detected) {
+        state.userRegion = detected;
+        state.barcodeId = detected === 'EG' ? 'BC-EG-84920' : 'BC-INTL-84920';
+      }
+    }
+
+    // حساب السعر النهائي بعد الخصم بالعملة المناسبة لمنطقة المستخدم
+    function formatProgramPricing(prog) {
+      const baseAmount = state.userRegion === 'EG' ? Number(prog.priceEGP || 0) : Number(prog.priceUSD || 0);
+      const discount = Math.min(80, Math.max(0, Number(prog.discountPercent || 0)));
+      const finalAmount = Math.round(baseAmount * (1 - discount / 100));
+      const currency = state.userRegion === 'EG' ? 'ج.م' : '$';
+      return {
+        baseAmount,
+        finalAmount,
+        discount,
+        currency,
+        priceText: discount > 0 ? `${finalAmount} ${currency} (بدلاً من ${baseAmount} ${currency})` : `${finalAmount} ${currency}`
+      };
+    }
+
+    // =========================================================================
+    // 2. إدارة مؤقت الجلسة المباشرة وأدوات الأخصائي
+    // =========================================================================
+    let sessionTimerInterval = null;
+
+    function stopSpecialistTimerIfRunning() {
+      if (sessionTimerInterval) {
+        clearInterval(sessionTimerInterval);
+        sessionTimerInterval = null;
+      }
+      if (state.specialistSession && state.specialistSession.running) {
+        state.specialistSession.running = false;
+      }
+    }
+
+    function ensureSpecialistSessionState() {
+      if (!state.specialistSession) {
+        state.specialistSession = {
+          childName: 'طفل / حالة متابعة',
+          childBarcode: state.barcodeId || 'BC-EG-84920',
+          symptomFocus: 'تشتت انتباه + تواصل اجتماعي',
+          phase: 'استقبال وتهيئة (10 د)',
+          responseLevel: 'جزئي بدعم',
+          behaviorStatus: 'هادئ / متعاون',
+          homeTask: 'تدريب 10 دقائق يومياً على طلب الشيء بالاسم أو الإشارة الواضحة في المنزل.',
+          privateNotes: '',
+          familySummary: '',
+          elapsedSeconds: 0,
+          running: false,
+          savedSessions: []
+        };
+      }
+      return state.specialistSession;
+    }
+
+    function formatSessionClock(totalSec) {
+      const safe = Math.max(0, Number(totalSec) || 0);
+      const mins = String(Math.floor(safe / 60)).padStart(2, '0');
+      const secs = String(safe % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function toggleSpecialistTimer() {
+      const sess = ensureSpecialistSessionState();
+      if (sess.running) {
+        sess.running = false;
+        if (sessionTimerInterval) {
+          clearInterval(sessionTimerInterval);
+          sessionTimerInterval = null;
+        }
+        showToast('تم إيقاف مؤقت الجلسة مؤقتاً.');
+      } else {
+        sess.running = true;
+        if (sessionTimerInterval) clearInterval(sessionTimerInterval);
+        sessionTimerInterval = setInterval(() => {
+          const current = ensureSpecialistSessionState();
+          if (!current.running) return;
+          current.elapsedSeconds += 1;
+          const clockEl = document.getElementById('specialistSessionClock');
+          if (clockEl) clockEl.textContent = formatSessionClock(current.elapsedSeconds);
+        }, 1000);
+        showToast('بدأ مؤقت الجلسة المباشرة.');
+      }
+      renderApp();
+    }
+
+    function resetSpecialistTimer() {
+      const sess = ensureSpecialistSessionState();
+      sess.running = false;
+      sess.elapsedSeconds = 0;
+      if (sessionTimerInterval) {
+        clearInterval(sessionTimerInterval);
+        sessionTimerInterval = null;
+      }
+      showToast('تمت إعادة ضبط مؤقت الجلسة إلى 00:00.');
+      renderApp();
+    }
+
+    function saveSpecialistSessionLog(event) {
+      if (event) event.preventDefault();
+      try {
+        const sess = ensureSpecialistSessionState();
+        const entry = {
+          id: 'SES-' + Math.floor(1000 + Math.random() * 9000),
+          childName: (sess.childName || 'حالة متابعة').trim(),
+          childBarcode: (sess.childBarcode || state.barcodeId).trim(),
+          symptomFocus: sess.symptomFocus,
+          phase: sess.phase,
+          responseLevel: sess.responseLevel,
+          behaviorStatus: sess.behaviorStatus,
+          homeTask: (sess.homeTask || '').trim(),
+          privateNotes: (sess.privateNotes || '').trim(),
+          familySummary: (sess.familySummary || '').trim(),
+          duration: formatSessionClock(sess.elapsedSeconds),
+          createdAt: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+        };
+        sess.savedSessions.unshift(entry);
+        sess.running = false;
+        if (sessionTimerInterval) {
+          clearInterval(sessionTimerInterval);
+          sessionTimerInterval = null;
+        }
+        showToast(`تم حفظ الجلسة (${entry.id}) وربطها بالباركود ${entry.childBarcode}.`);
+        renderApp();
+      } catch (err) {
+        showToast('تعذر حفظ ملخص الجلسة حالياً.');
+      }
+    }
+
+    // =========================================================================
+    // 3. دوال التنقل والإجراءات التفاعلية
+    // =========================================================================
+    function switchTab(tab) {
+      if (!(tab === 'role' && state.activeRole === 'specialist')) {
+        stopSpecialistTimerIfRunning();
+      }
+      state.activeTab = tab;
+      renderApp();
+    }
+
+    function setActiveRole(role) {
+      if (role !== 'specialist') {
+        stopSpecialistTimerIfRunning();
+        state.specialistOnlyView = false;
+      }
+      state.activeRole = role;
+      state.activeTab = 'role';
+      renderApp();
+    }
+
+    function toggleSpecialistOnlyView() {
+      state.specialistOnlyView = !state.specialistOnlyView;
+      state.activeRole = 'specialist';
+      state.activeTab = 'role';
+      renderApp();
+    }
+
+    function sendWhatsappOtp() {
+      applyPhoneRegionDetection(state.phoneInput);
+      if (!state.phoneInput || state.phoneInput.trim().length < 7) {
+        showToast('أدخل رقم واتساب صحيحاً أولاً.');
+        return;
+      }
+      state.otpSent = true;
+      state.otpCode = '4829';
+      showToast('تم إرسال رمز التحقق التجريبي (4829) إلى رقم الواتساب.');
+      renderApp();
+    }
+
+    function verifyWhatsappOtp() {
+      applyPhoneRegionDetection(state.phoneInput);
+      state.otpSent = true;
+      const suffix = Math.floor(10000 + Math.random() * 90000);
+      state.barcodeId = state.userRegion === 'EG' ? `BC-EG-${suffix}` : `BC-INTL-${suffix}`;
+      showToast(`تم تفعيل الباركود ${state.barcodeId} بنجاح.`);
+      renderApp();
+    }
+
+    function openCheckoutForProgram(programId) {
+      const prog = state.programs.find(p => p.id === programId);
+      if (!prog) return;
+      if (prog.status !== 'open') {
+        showToast('هذا البرنامج مغلق حالياً من الإدارة.');
+        return;
+      }
+      state.checkoutProgramId = programId;
+      state.checkoutReference = 'REF-' + Math.floor(100000 + Math.random() * 900000);
+      renderApp();
+    }
+
+    function closeCheckoutModal() {
+      state.checkoutProgramId = null;
+      renderApp();
+    }
+
+    function confirmProgramSubscription(event) {
+      if (event) event.preventDefault();
+      try {
+        const prog = state.programs.find(p => p.id === state.checkoutProgramId);
+        if (!prog) return;
+        const pricing = formatProgramPricing(prog);
+        const methodLabel =
+          state.checkoutMethod === 'wallet'
+            ? 'محفظة إلكترونية / تحويل'
+            : state.checkoutMethod === 'instapay'
+            ? 'إنستا باي / تحويل بنكي'
+            : 'بطاقة إلكترونية / دولي';
+        const refCode = (state.checkoutReference || '').trim() || ('REF-' + Math.floor(100000 + Math.random() * 900000));
+
+        const alreadyEnrolled = state.enrollments.some(e => e.programTitle === prog.title);
+        if (!alreadyEnrolled) {
+          state.enrollments.unshift({
+            id: 'ENR-' + Math.floor(100 + Math.random() * 900),
+            programTitle: prog.title,
+            status: 'نشط ومرتبط بالباركود',
+            barcode: state.barcodeId
+          });
+        }
+
+        state.paymentRecords.unshift({
+          id: 'PAY-' + Math.floor(1000 + Math.random() * 9000),
+          programTitle: prog.title,
+          amountLabel: `${pricing.finalAmount} ${pricing.currency}`,
+          methodLabel,
+          reference: refCode,
+          status: 'مؤكد',
+          barcode: state.barcodeId,
+          userName: state.userName || 'مستخدم المنظومة'
+        });
+
+        state.checkoutProgramId = null;
+        showToast(`تم تأكيد اشتراكك في (${prog.title}) وتسجيله على الباركود ${state.barcodeId}.`);
+        renderApp();
+      } catch (err) {
+        showToast('حدث خطأ أثناء تسجيل الاشتراك.');
+      }
+    }
+
+    function toggleProgramStatus(programId) {
+      const prog = state.programs.find(p => p.id === programId);
+      if (!prog) return;
+      prog.status = prog.status === 'open' ? 'closed' : 'open';
+      showToast(`تم تغيير حالة (${prog.title}) إلى ${prog.status === 'open' ? 'مفتوح' : 'مغلق'}.`);
+      renderApp();
+    }
+
+    function updateProgramPricing(programId) {
+      const prog = state.programs.find(p => p.id === programId);
+      if (!prog) return;
+      const egpInput = document.getElementById(`price-egp-${programId}`);
+      const usdInput = document.getElementById(`price-usd-${programId}`);
+      const discInput = document.getElementById(`disc-${programId}`);
+      if (egpInput) prog.priceEGP = Math.max(0, Number(egpInput.value || 0));
+      if (usdInput) prog.priceUSD = Math.max(0, Number(usdInput.value || 0));
+      if (discInput) prog.discountPercent = Math.min(80, Math.max(0, Number(discInput.value || 0)));
+      showToast(`تم تحديث سعر وخصم (${prog.title}).`);
+      renderApp();
+    }
+
+    function decideApproval(approvalId, decision) {
+      const item = state.pendingApprovals.find(a => a.id === approvalId);
+      if (!item) return;
+      item.status = decision === 'approve' ? 'معتمد' : 'مرفوض';
+      showToast(`تم تحديث طلب (${item.name}) إلى: ${item.status}.`);
+      renderApp();
+    }
+
+    function addSpecialistCase(event) {
+      if (event) event.preventDefault();
+      const child = (state.newCaseChild || '').trim();
+      const symptom = (state.newCaseSymptom || '').trim();
+      const homePlan = (state.newCaseHomePlan || '').trim();
+      if (!child || !symptom) {
+        showToast('اكتب اسم الحالة/الطفل ووصف الأعراض أولاً.');
+        return;
+      }
+      state.specialistCases.unshift({
+        id: 'CS-' + Math.floor(10 + Math.random() * 90),
+        child,
+        symptom,
+        homePlan: homePlan || 'متابعة يومية مع الأسرة وتوثيق الاستجابة بالباركود'
+      });
+      state.newCaseChild = '';
+      state.newCaseSymptom = '';
+      state.newCaseHomePlan = '';
+      showToast('تمت إضافة الحالة وخطة المتابعة المنزلية.');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 4. بناء الشاشات والمكونات
+    // =========================================================================
+    function renderTopHeader() {
+      const regionBadge = state.userRegion === 'EG' ? 'مصر • ج.م' : 'دولي • $';
+      return `
+        <header class="bg-white border-b border-[#e2e8e5] sticky top-0 z-30">
+          <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl bg-[#142822] text-white flex items-center justify-center font-black text-sm">
+                BC
+              </div>
+              <div>
+                <h1 class="text-sm sm:text-base font-black text-[#142822]">منظومة التأهيل والتدريب بالباركود</h1>
+                <p class="text-[11px] text-[#536860] font-semibold">
+                  الباركود: <span class="text-[#0f766e] font-extrabold">${state.barcodeId}</span> • ${regionBadge}
+                </p>
+              </div>
+            </div>
+
+            <nav class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="switchTab('home')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeTab === 'home' ? 'bg-[#142822] text-white' : 'bg-[#f4f7f5] text-[#142822]'}">
+                الرئيسية
+              </button>
+              <button type="button" onclick="switchTab('programs')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeTab === 'programs' ? 'bg-[#142822] text-white' : 'bg-[#f4f7f5] text-[#142822]'}">
+                البرامج والدبلومات
+              </button>
+              <button type="button" onclick="setActiveRole('specialist')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeTab === 'role' && state.activeRole === 'specialist' ? 'bg-[#0f766e] text-white' : 'bg-[#f4f7f5] text-[#142822]'}">
+                صفحة الأخصائي
+              </button>
+              <button type="button" onclick="switchTab('key')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeTab === 'key' ? 'bg-[#142822] text-white' : 'bg-[#f4f7f5] text-[#142822]'}">
+                الباركود والواتساب
+              </button>
+              <button type="button" onclick="switchTab('admin')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeTab === 'admin' ? 'bg-[#142822] text-white' : 'bg-[#f4f7f5] text-[#142822]'}">
+                الإدارة
+              </button>
+            </nav>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderHomeScreen() {
+      return `
+        <div class="max-w-5xl mx-auto px-4 py-6 space-y-5">
+          <section class="bg-white rounded-3xl p-5 sm:p-6 border border-[#e2e8e5] shadow-sm space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div class="space-y-2 max-w-2xl">
+                <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]">
+                  بوابة موحدة بالباركود • تحديد تلقائي للعملة حسب الرقم
+                </span>
+                <h2 class="text-xl sm:text-2xl font-black text-[#142822] leading-snug">
+                  إدارة البرامج التدريبية، دبلومات «الشامل»، إعداد المعلمين، ومتابعة الجلسات والحالات
+                </h2>
+                <p class="text-xs sm:text-sm text-[#536860] leading-relaxed">
+                  كل مستفيد يدخل لهدفه مباشرة: استعراض البرامج والاشتراك بالباركود، إدارة جلسات الأخصائي ومقاييس التقييم (ومنها اختبار أبو حطب / أبو حسيبة)، أو متابعة الحالة والاعتمادات.
+                </p>
+              </div>
+
+              <div class="bg-[#f8faf9] border border-[#e2e8e5] rounded-2xl p-4 w-full sm:w-64 space-y-2.5">
+                <div class="text-[11px] font-extrabold text-[#536860]">بطاقة الباركود الحالية</div>
+                <div class="barcode-bars w-full"></div>
+                <div class="flex items-center justify-between text-xs font-extrabold text-[#142822]">
+                  <span>${state.barcodeId}</span>
+                  <span class="text-[#0f766e]">${state.userRegion === 'EG' ? 'ج.م' : '$'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+              <button type="button" onclick="switchTab('programs')" class="p-4 rounded-2xl bg-[#f8faf9] hover:bg-[#f0fdfa] border border-[#e2e8e5] text-right space-y-1 transition">
+                <div class="text-xs font-black text-[#142822]">البرامج والدبلومات</div>
+                <div class="text-[11px] text-[#536860]">8 برامج أساسية، مسارات «الشامل»، الكوتشينج وTOT، وبرامج المعلمين.</div>
+              </button>
+              <button type="button" onclick="setActiveRole('specialist')" class="p-4 rounded-2xl bg-[#f8faf9] hover:bg-[#f0fdfa] border border-[#e2e8e5] text-right space-y-1 transition">
+                <div class="text-xs font-black text-[#0f766e]">مساحة الأخصائي</div>
+                <div class="text-[11px] text-[#536860]">مؤقت الجلسة، تقييم الأعراض، المقاييس، الواجب المنزلي، وبرامج التدريب.</div>
+              </button>
+              <button type="button" onclick="switchTab('key')" class="p-4 rounded-2xl bg-[#f8faf9] hover:bg-[#f0fdfa] border border-[#e2e8e5] text-right space-y-1 transition">
+                <div class="text-xs font-black text-[#142822]">التسجيل بالواتساب</div>
+                <div class="text-[11px] text-[#536860]">إدخال رقم الواتساب وتأكيد الرمز وتحديث الباركود والعملة تلقائياً.</div>
+              </button>
+              <button type="button" onclick="switchTab('admin')" class="p-4 rounded-2xl bg-[#f8faf9] hover:bg-[#f0fdfa] border border-[#e2e8e5] text-right space-y-1 transition">
+                <div class="text-xs font-black text-[#142822]">لوحة الإدارة</div>
+                <div class="text-[11px] text-[#536860]">فتح/قفل البرامج، تعديل الأسعار والخصومات، واعتماد الطلبات والمدفوعات.</div>
+              </button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function renderProgramsScreen() {
+      const categories = ['الكل', 'برامج أساسية', 'مسارات الشامل', 'الكوتشينج والمدربين', 'برامج المعلمين'];
+      const q = (state.searchQuery || '').trim().toLowerCase();
+
+      const filtered = state.programs.filter(p => {
+        const matchesCat = state.selectedCategory === 'الكل' || p.category === state.selectedCategory;
+        const matchesSearch =
+          !q ||
+          p.title.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q);
+        return matchesCat && matchesSearch;
+      });
+
+      return `
+        <div class="max-w-5xl mx-auto px-4 py-6 space-y-4">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#e2e8e5] shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-black text-[#142822]">البرامج والتخصصات والدبلومات</h2>
+                <p class="text-xs text-[#536860]">الأسعار معروضة تلقائياً بـ (${state.userRegion === 'EG' ? 'الجنيه المصري ج.م' : 'الدولار الأمريكي $'}) حسب رقمك.</p>
+              </div>
+              <input
+                type="text"
+                value="${state.searchQuery}"
+                oninput="state.searchQuery = this.value; renderApp();"
+                placeholder="ابحث عن برنامج أو دبلوم..."
+                class="w-full sm:w-64 px-3.5 py-2 rounded-2xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-semibold focus:outline-none focus:border-[#0f766e]"
+              />
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${categories.map(cat => `
+                <button
+                  type="button"
+                  onclick="state.selectedCategory = '${cat}'; renderApp();"
+                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold border ${state.selectedCategory === cat ? 'bg-[#142822] text-white border-[#142822]' : 'bg-[#f8faf9] text-[#536860] border-[#e2e8e5]'}"
+                >${cat}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            ${
+              filtered.length
+                ? filtered.map(prog => {
+                    const pricing = formatProgramPricing(prog);
+                    const isOpen = prog.status === 'open';
+                    return `
+                      <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm flex flex-col justify-between gap-3">
+                        <div class="space-y-1.5">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#f0fdfa] text-[#0f766e]">${prog.category}</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                              ${isOpen ? 'مفتوح للتسجيل' : 'مغلق حالياً'}
+                            </span>
+                          </div>
+                          <h3 class="text-sm font-black text-[#142822]">${prog.title}</h3>
+                          <p class="text-xs text-[#536860] leading-relaxed">${prog.description || ''}</p>
+                        </div>
+
+                        <div class="pt-2 border-t border-[#f0f4f2] flex items-center justify-between gap-2">
+                          <div class="text-xs font-black text-[#142822]">${pricing.priceText}</div>
+                          <button
+                            type="button"
+                            onclick="openCheckoutForProgram('${prog.id}')"
+                            ${!isOpen ? 'disabled' : ''}
+                            class="px-3.5 py-2 rounded-2xl text-xs font-extrabold ${isOpen ? 'bg-[#142822] text-white hover:opacity-95' : 'bg-gray-200 text-gray-500 cursor-not-allowed'}"
+                          >
+                            ${isOpen ? 'اشتراك بالباركود' : 'مغلق'}
+                          </button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')
+                : `<div class="col-span-full bg-white rounded-3xl p-6 text-center text-xs font-bold text-[#536860] border border-[#e2e8e5]">لا توجد برامج مطابقة للبحث أو التصنيف الحالي.</div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpecialistLiveSessionTools() {
+      const sess = ensureSpecialistSessionState();
+      const phases = [
+        'استقبال وتهيئة (10 د)',
+        'الهدف الأساسي (20 د)',
+        'مقياس / نشاط تطبيقي (10 د)',
+        'ملخص وواجب منزلي (5 د)'
+      ];
+      const responses = ['ممتاز / مستقل', 'جزئي بدعم', 'يحتاج تدرج وتبسيط'];
+      const behaviors = ['هادئ / متعاون', 'تشتت متوسط', 'اندفاعية / مقاومة', 'حساسية حسية'];
+      const symptoms = [
+        'تشتت انتباه + تواصل اجتماعي',
+        'تأخر نطق وتخاطب',
+        'سمات توحد / نمطية',
+        'مشكلات سلوكية / عناد',
+        'صعوبات قراءة / كتابة / حساب',
+        'قلق وتوتر أسري / انفعالي'
+      ];
+
+      return `
+        <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#142822]">إدارة الجلسة المباشرة مع الطفل والأعراض</h3>
+              <p class="text-[11px] text-[#536860]">مؤقت الجلسة، تقييم الاستجابة والسلوك، واجب منزلي للأسرة، وملاحظات سرية مقابل ملخص الأسرة.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-[#f0fdfa] border border-[#99f6e4] px-3 py-1.5 rounded-2xl">
+              <span class="text-[10px] font-extrabold text-[#0f766e]">الوقت</span>
+              <span id="specialistSessionClock" dir="ltr" class="text-sm font-black text-[#142822]">${formatSessionClock(sess.elapsedSeconds)}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="toggleSpecialistTimer()" class="px-3.5 py-2 rounded-2xl text-xs font-extrabold ${sess.running ? 'bg-amber-600 text-white' : 'bg-[#0f766e] text-white'}">
+              ${sess.running ? 'إيقاف المؤقت مؤقتاً' : 'بدء مؤقت الجلسة'}
+            </button>
+            <button type="button" onclick="resetSpecialistTimer()" class="px-3 py-2 rounded-2xl text-xs font-bold bg-[#f1f5f3] text-[#142822] border border-[#dce4e0]">
+              تصفير الوقت
+            </button>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold text-[#142822]">مرحلة الجلسة الحالية:</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${phases.map(p => `
+                <button
+                  type="button"
+                  onclick="ensureSpecialistSessionState().phase='${p}'; renderApp();"
+                  class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${sess.phase === p ? 'bg-[#142822] text-white border-[#142822]' : 'bg-[#f8faf9] text-[#536860] border-[#e2e8e5]'}"
+                >${p}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <form onsubmit="saveSpecialistSessionLog(event)" class="space-y-3 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">اسم الطفل / الحالة</label>
+                <input
+                  type="text"
+                  value="${sess.childName}"
+                  oninput="ensureSpecialistSessionState().childName = this.value;"
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">باركود الحالة</label>
+                <input
+                  type="text"
+                  value="${sess.childBarcode}"
+                  oninput="ensureSpecialistSessionState().childBarcode = this.value;"
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">محور الأعراض</label>
+                <select
+                  onchange="ensureSpecialistSessionState().symptomFocus = this.value;"
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-bold"
+                >
+                  ${symptoms.map(s => `<option value="${s}" ${sess.symptomFocus === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">درجة استجابة الطفل</label>
+                <div class="flex flex-wrap gap-1.5">
+                  ${responses.map(r => `
+                    <button
+                      type="button"
+                      onclick="ensureSpecialistSessionState().responseLevel='${r}'; renderApp();"
+                      class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${sess.responseLevel === r ? 'bg-[#0f766e] text-white border-[#0f766e]' : 'bg-[#f8faf9] text-[#536860] border-[#e2e8e5]'}"
+                    >${r}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">حالة السلوك أثناء الجلسة</label>
+                <div class="flex flex-wrap gap-1.5">
+                  ${behaviors.map(b => `
+                    <button
+                      type="button"
+                      onclick="ensureSpecialistSessionState().behaviorStatus='${b}'; renderApp();"
+                      class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border ${sess.behaviorStatus === b ? 'bg-[#142822] text-white border-[#142822]' : 'bg-[#f8faf9] text-[#536860] border-[#e2e8e5]'}"
+                    >${b}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-extrabold text-[#142822] mb-1">واجب منزلي سريع لولي الأمر</label>
+              <input
+                type="text"
+                value="${sess.homeTask}"
+                oninput="ensureSpecialistSessionState().homeTask = this.value;"
+                class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">ملاحظات سرية للأخصائي</label>
+                <textarea
+                  rows="2"
+                  oninput="ensureSpecialistSessionState().privateNotes = this.value;"
+                  placeholder="ملاحظات فنية أو فرضيات سلوكية خاصة بالأخصائي..."
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+                >${sess.privateNotes}</textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-[#142822] mb-1">ملخص إيجابي مبسط للأسرة</label>
+                <textarea
+                  rows="2"
+                  oninput="ensureSpecialistSessionState().familySummary = this.value;"
+                  placeholder="ملخص واضح ومشجع لولي الأمر..."
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+                >${sess.familySummary}</textarea>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-2xl bg-[#142822] text-white text-xs font-extrabold hover:opacity-95">
+              حفظ الجلسة وربطها بالباركود
+            </button>
+          </form>
+
+          ${
+            sess.savedSessions.length
+              ? `<div class="space-y-2 pt-2 border-t border-[#eef2f0]">
+                   <div class="text-[11px] font-extrabold text-[#0f766e]">الجلسات المسجلة (${sess.savedSessions.length}):</div>
+                   ${sess.savedSessions.map(item => `
+                     <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] space-y-1 text-xs">
+                       <div class="flex items-center justify-between gap-2 font-extrabold text-[#142822]">
+                         <span>${item.childName} • ${item.symptomFocus}</span>
+                         <span class="text-[11px] text-[#0f766e]">${item.id} (${item.duration})</span>
+                       </div>
+                       <div class="text-[11px] text-[#536860]">
+                         الاستجابة: <strong>${item.responseLevel}</strong> • السلوك: <strong>${item.behaviorStatus}</strong> • الباركود: <strong>${item.childBarcode}</strong>
+                       </div>
+                       <div class="text-[11px] text-[#142822]">الواجب المنزلي: ${item.homeTask}</div>
+                     </div>
+                   `).join('')}
+                 </div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    function renderSpecialistScalesGuide() {
+      const currentScale = scalesCatalog.find(s => s.id === state.selectedScaleId) || scalesCatalog[0];
+      return `
+        <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#142822]">دليل المقاييس والتقييم (شامل اختبار أبو حطب / أبو حسيبة)</h3>
+              <p class="text-[11px] text-[#536860]">خطوات التطبيق السريعة وتدوين ملاحظات القياس لكل حالة.</p>
+            </div>
+            <select
+              onchange="state.selectedScaleId = this.value; renderApp();"
+              class="px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-extrabold text-[#142822]"
+            >
+              ${scalesCatalog.map(sc => `<option value="${sc.id}" ${sc.id === currentScale.id ? 'selected' : ''}>${sc.name}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] space-y-1.5">
+            <div class="text-xs font-black text-[#142822]">${currentScale.name}</div>
+            <div class="text-[11px] font-bold text-[#0f766e]">المجال: ${currentScale.target}</div>
+            <div class="text-xs text-[#536860] leading-relaxed">${currentScale.steps}</div>
+          </div>
+
+          <textarea
+            rows="2"
+            value="${state.scaleNotes}"
+            oninput="state.scaleNotes = this.value;"
+            placeholder="اكتب ملاحظاتك ودرجات التقدير المبدئية لهذا المقياس..."
+            class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+          >${state.scaleNotes}</textarea>
+        </div>
+      `;
+    }
+
+    function renderSpecialistCasesBox() {
+      return `
+        <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-3">
+          <h3 class="text-xs font-extrabold text-[#142822]">متابعة الحالات والخطوات المنزلية</h3>
+          <form onsubmit="addSpecialistCase(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input
+              type="text"
+              value="${state.newCaseChild}"
+              oninput="state.newCaseChild = this.value;"
+              placeholder="اسم الطفل / الحالة"
+              class="px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+            />
+            <input
+              type="text"
+              value="${state.newCaseSymptom}"
+              oninput="state.newCaseSymptom = this.value;"
+              placeholder="الأعراض أو الهدف الرئيسي"
+              class="px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+            />
+            <div class="flex gap-1.5">
+              <input
+                type="text"
+                value="${state.newCaseHomePlan}"
+                oninput="state.newCaseHomePlan = this.value;"
+                placeholder="خطوة منزلية"
+                class="flex-1 px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs"
+              />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-[#0f766e] text-white text-xs font-extrabold">إضافة</button>
+            </div>
+          </form>
+
+          <div class="space-y-2">
+            ${state.specialistCases.map(c => `
+              <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-black text-[#142822]">${c.child}</span>
+                  <span class="text-[#536860]"> — ${c.symptom}</span>
+                </div>
+                <div class="text-[11px] font-bold text-[#0f766e]">المنزل: ${c.homePlan}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpecialistTrainingBox() {
+      const openPrograms = (state.programs || []).filter(p => p.status === 'open');
+      return `
+        <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#142822]">البرامج التدريبية لزيادة الحصيلة المهنية</h3>
+              <p class="text-[11px] text-[#536860]">تقدر تشترك في أي برنامج تدريبي مفتوح لتعميق خبراتك في محور معين وتوثيقه على باركودك.</p>
+            </div>
+            <button type="button" onclick="switchTab('programs')" class="px-3 py-1.5 rounded-xl bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4] text-[11px] font-extrabold">
+              عرض كل البرامج (${openPrograms.length})
+            </button>
+          </div>
+
+          ${
+            openPrograms.length
+              ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                   ${openPrograms.slice(0, 6).map(prog => {
+                     const pricing = formatProgramPricing(prog);
+                     return `
+                       <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] flex flex-col justify-between gap-2">
+                         <div class="space-y-1">
+                           <div class="text-xs font-extrabold text-[#142822]">${prog.title}</div>
+                           <div class="text-[10px] font-bold text-[#0f766e]">${prog.category} • ${pricing.priceText}</div>
+                           <div class="text-[11px] text-[#536860] leading-snug">${prog.description || ''}</div>
+                         </div>
+                         <button
+                           type="button"
+                           onclick="openCheckoutForProgram('${prog.id}')"
+                           class="w-full py-2 rounded-xl bg-[#142822] text-white text-[11px] font-extrabold hover:opacity-95"
+                         >
+                           اشتراك في البرنامج بالباركود
+                         </button>
+                       </div>
+                     `;
+                   }).join('')}
+                 </div>`
+              : `<div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] text-[11px] text-[#536860]">
+                   لا توجد برامج تدريبية مفتوحة حالياً؛ يمكنك متابعة التبويب الرئيسي للبرامج عند فتح دفعات جديدة.
+                 </div>`
+          }
+        </div>
+      `;
+    }
+
+    function renderRoleScreen() {
+      const roleButtons = [
+        { id: 'specialist', label: 'أخصائي' },
+        { id: 'learner', label: 'دارس / معلم' },
+        { id: 'parent', label: 'ولي أمر' },
+        { id: 'admin', label: 'إدارة' }
+      ];
+
+      if (state.activeRole === 'specialist') {
+        return `
+          <div class="max-w-5xl mx-auto px-4 py-6 space-y-4">
+            <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${roleButtons.map(r => `
+                  <button
+                    type="button"
+                    onclick="setActiveRole('${r.id}')"
+                    class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeRole === r.id ? 'bg-[#142822] text-white' : 'bg-[#f4f7f5] text-[#536860]'}"
+                  >${r.label}</button>
+                `).join('')}
+              </div>
+              <button
+                type="button"
+                onclick="toggleSpecialistOnlyView()"
+                class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#f0fdfa] text-[#0f766e] border border-[#99f6e4]"
+              >
+                ${state.specialistOnlyView ? 'إظهار الترويسة الكاملة' : 'عرض صفحة الأخصائي فقط'}
+              </button>
+            </div>
+
+            ${renderSpecialistLiveSessionTools()}
+            ${renderSpecialistScalesGuide()}
+            ${renderSpecialistCasesBox()}
+            ${renderSpecialistTrainingBox()}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="max-w-5xl mx-auto px-4 py-6 space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${roleButtons.map(r => `
+                <button
+                  type="button"
+                  onclick="setActiveRole('${r.id}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.activeRole === r.id ? 'bg-[#142822] text-white' : 'bg-[#f4f7f5] text-[#536860]'}"
+                >${r.label}</button>
+              `).join('')}
+            </div>
+            <span class="text-xs font-extrabold text-[#0f766e]">الباركود: ${state.barcodeId}</span>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 border border-[#e2e8e5] shadow-sm space-y-3">
+            <h2 class="text-sm font-black text-[#142822]">
+              ${state.activeRole === 'learner' ? 'مساحة الدارس / المعلم والاشتراكات' : state.activeRole === 'parent' ? 'مساحة ولي الأمر ومتابعة الحالة' : 'مساحة الإدارة'}
+            </h2>
+            <p class="text-xs text-[#536860]">
+              ${
+                state.activeRole === 'admin'
+                  ? 'يمكنك الانتقال إلى تبويب الإدارة للتحكم في فتح وقفل البرامج وتعديل الأسعار والخصومات واعتماد الطلبات.'
+                  : 'اشتراكاتك المسجلة بالباركود:'
+              }
+            </p>
+            ${
+              state.activeRole !== 'admin'
+                ? `<div class="space-y-2">
+                     ${state.enrollments.map(enr => `
+                       <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] flex items-center justify-between text-xs font-bold">
+                         <span class="text-[#142822]">${enr.programTitle}</span>
+                         <span class="text-[#0f766e]">${enr.status} • ${enr.barcode}</span>
+                       </div>
+                     `).join('')}
+                   </div>`
+                : `<button type="button" onclick="switchTab('admin')" class="px-4 py-2 rounded-2xl bg-[#142822] text-white text-xs font-extrabold">فتح لوحة الإدارة</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderKeyScreen() {
+      const regionText = state.userRegion === 'EG' ? 'مصر (العملة التلقائية: ج.م)' : 'خارج مصر / دولي (العملة التلقائية: $)';
+      return `
+        <div class="max-w-3xl mx-auto px-4 py-6 space-y-4">
+          <div class="bg-white rounded-3xl p-5 border border-[#e2e8e5] shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-black text-[#142822]">التسجيل برقم الواتساب وإصدار الباركود</h2>
+              <p class="text-xs text-[#536860]">يتم تحديد العملة تلقائياً من رقم الواتساب دون أي تمييز في شكل الباركود.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-[#142822] mb-1">الاسم</label>
+                <input
+                  type="text"
+                  value="${state.userName}"
+                  oninput="state.userName = this.value;"
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-bold"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-[#142822] mb-1">رقم الواتساب</label>
+                <input
+                  type="tel"
+                  dir="ltr"
+                  value="${state.phoneInput}"
+                  oninput="applyPhoneRegionDetection(this.value); renderApp();"
+                  placeholder="+201012345678 أو +9665..."
+                  class="w-full px-3.5 py-2.5 rounded-2xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-bold"
+                />
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-[#f0fdfa] border border-[#99f6e4] flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+              <span class="text-[#142822]">النطاق التلقائي: ${regionText}</span>
+              <span class="text-[#0f766e]">الباركود: ${state.barcodeId}</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="sendWhatsappOtp()" class="px-4 py-2.5 rounded-2xl bg-[#0f766e] text-white text-xs font-extrabold">
+                إرسال رمز التحقق للواتساب
+              </button>
+              <button type="button" onclick="verifyWhatsappOtp()" class="px-4 py-2.5 rounded-2xl bg-[#142822] text-white text-xs font-extrabold">
+                تأكيد وإصدار الباركود
+              </button>
+            </div>
+
+            ${
+              state.otpSent
+                ? `<div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] text-xs font-bold text-[#142822]">
+                     رمز التحقق التجريبي المرسل: <span class="text-[#0f766e]">${state.otpCode}</span>
+                   </div>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminScreen() {
+      const approvalsHtml = state.pendingApprovals
+        .map(item => `
+          <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-black text-[#142822]">${item.name} (${item.role})</div>
+              <div class="text-[11px] text-[#536860]">${item.program} • الباركود: ${item.barcode}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold ${item.status === 'معتمد' ? 'bg-emerald-100 text-emerald-800' : item.status === 'مرفوض' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">
+                ${item.status}
+              </span>
+              <button type="button" onclick="decideApproval('${item.id}', 'approve')" class="px-2.5 py-1 rounded-xl bg-[#0f766e] text-white text-[10px] font-extrabold">اعتماد</button>
+              <button type="button" onclick="decideApproval('${item.id}', 'reject')" class="px-2.5 py-1 rounded-xl bg-rose-600 text-white text-[10px] font-extrabold">رفض</button>
+            </div>
+          </div>
+        `)
+        .join('');
+
+      return `
+        <div class="max-w-5xl mx-auto px-4 py-6 space-y-4">
+          <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-3">
+            <h2 class="text-sm font-black text-[#142822]">التحكم في البرامج والأسعار والخصومات (${state.programs.length})</h2>
+            <div class="space-y-2.5">
+              ${state.programs.map(prog => `
+                <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-xs font-black text-[#142822]">${prog.title} <span class="text-[10px] text-[#536860]">(${prog.category})</span></div>
+                    <button
+                      type="button"
+                      onclick="toggleProgramStatus('${prog.id}')"
+                      class="px-3 py-1 rounded-xl text-[11px] font-extrabold ${prog.status === 'open' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}"
+                    >
+                      ${prog.status === 'open' ? 'مفتوح (اضغط للقفل)' : 'مغلق (اضغط للفتح)'}
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center text-xs">
+                    <label class="flex items-center gap-1.5 font-bold text-[#536860]">
+                      <span>ج.م:</span>
+                      <input id="price-egp-${prog.id}" type="number" value="${prog.priceEGP}" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#dce4e0] text-xs font-bold text-[#142822]" />
+                    </label>
+                    <label class="flex items-center gap-1.5 font-bold text-[#536860]">
+                      <span>$:</span>
+                      <input id="price-usd-${prog.id}" type="number" value="${prog.priceUSD}" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#dce4e0] text-xs font-bold text-[#142822]" />
+                    </label>
+                    <label class="flex items-center gap-1.5 font-bold text-[#536860]">
+                      <span>خصم %:</span>
+                      <input id="disc-${prog.id}" type="number" value="${prog.discountPercent}" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-[#dce4e0] text-xs font-bold text-[#142822]" />
+                    </label>
+                    <button type="button" onclick="updateProgramPricing('${prog.id}')" class="py-1.5 px-3 rounded-xl bg-[#142822] text-white text-xs font-extrabold">
+                      حفظ السعر
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-2.5">
+            <h3 class="text-xs font-extrabold text-[#142822]">طلبات الاعتماد (${state.pendingApprovals.length})</h3>
+            <div class="space-y-2">${approvalsHtml}</div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-4 border border-[#e2e8e5] shadow-sm space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold text-[#142822]">سجل عمليات الدفع والاشتراكات المسجلة بالباركود (${state.paymentRecords.length})</h3>
+              <span class="text-[10px] font-bold text-[#0f766e]">مرتبط بالباركود</span>
+            </div>
+            ${
+              state.paymentRecords.length
+                ? `<div class="space-y-2">
+                     ${state.paymentRecords.map(rec => `
+                       <div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] space-y-1">
+                         <div class="flex items-center justify-between gap-2">
+                           <span class="text-xs font-extrabold text-[#142822]">${rec.programTitle} — ${rec.amountLabel}</span>
+                           <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">${rec.status}</span>
+                         </div>
+                         <div class="text-[11px] text-[#536860] font-semibold">
+                           الطريقة: ${rec.methodLabel} • مرجع: <span dir="ltr">${rec.reference}</span>
+                         </div>
+                         <div class="text-[10px] font-bold text-[#0f766e]">
+                           باركود: ${rec.barcode} (${rec.userName}) • إيصال: ${rec.id}
+                         </div>
+                       </div>
+                     `).join('')}
+                   </div>`
+                : `<div class="p-3 rounded-2xl bg-[#f8faf9] border border-[#e2e8e5] text-[11px] text-[#536860]">
+                     لا توجد عمليات دفع مسجلة حتى الآن؛ عند اشتراك أي دارس أو مستفيد في برنامج مفتوح ستظهر العملية هنا.
+                   </div>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCheckoutModal() {
+      if (!state.checkoutProgramId) return '';
+      const prog = state.programs.find(p => p.id === state.checkoutProgramId);
+      if (!prog) return '';
+      const pricing = formatProgramPricing(prog);
+
+      return `
+        <div class="fixed inset-0 z-40 bg-black/45 flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl max-w-md w-full p-5 border border-[#e2e8e5] shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-extrabold text-[#0f766e]">اشتراك مرتبط بالباركود ${state.barcodeId}</div>
+                <h3 class="text-sm font-black text-[#142822]">${prog.title}</h3>
+              </div>
+              <button type="button" onclick="closeCheckoutModal()" class="px-2.5 py-1 rounded-xl bg-[#f4f7f5] text-xs font-extrabold text-[#142822]">إغلاق</button>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-[#f0fdfa] border border-[#99f6e4] flex items-center justify-between text-xs font-extrabold">
+              <span>المستحق (${state.userRegion === 'EG' ? 'مصر' : 'دولي'}):</span>
+              <span class="text-[#0f766e]">${pricing.priceText}</span>
+            </div>
+
+            <form onsubmit="confirmProgramSubscription(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-extrabold text-[#142822] mb-1">وسيلة السداد</label>
+                <select
+                  onchange="state.checkoutMethod = this.value;"
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-bold"
+                >
+                  <option value="wallet" ${state.checkoutMethod === 'wallet' ? 'selected' : ''}>محفظة إلكترونية / تحويل</option>
+                  <option value="instapay" ${state.checkoutMethod === 'instapay' ? 'selected' : ''}>إنستا باي / تحويل بنكي</option>
+                  <option value="card" ${state.checkoutMethod === 'card' ? 'selected' : ''}>بطاقة إلكترونية / دولي</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-extrabold text-[#142822] mb-1">رقم المرجع أو الإيصال</label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value="${state.checkoutReference}"
+                  oninput="state.checkoutReference = this.value;"
+                  class="w-full px-3 py-2 rounded-xl bg-[#f8faf9] border border-[#dce4e0] text-xs font-bold"
+                />
+              </div>
+
+              <button type="submit" class="w-full py-2.5 rounded-2xl bg-[#142822] text-white text-xs font-extrabold">
+                تأكيد الاشتراك وتسجيله على الباركود
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      try {
+        const root = document.getElementById('app');
+        if (!root) return;
+
+        let mainContent = '';
+        if (state.activeTab === 'home') mainContent = renderHomeScreen();
+        else if (state.activeTab === 'programs') mainContent = renderProgramsScreen();
+        else if (state.activeTab === 'role') mainContent = renderRoleScreen();
+        else if (state.activeTab === 'key') mainContent = renderKeyScreen();
+        else if (state.activeTab === 'admin') mainContent = renderAdminScreen();
+        else mainContent = renderHomeScreen();
+
+        const hideHeaderForSpecialistOnly =
+          state.activeTab === 'role' && state.activeRole === 'specialist' && state.specialistOnlyView;
+
+        root.innerHTML = `
+          ${hideHeaderForSpecialistOnly ? '' : renderTopHeader()}
+          <main class="flex-1">${mainContent}</main>
+          ${renderCheckoutModal()}
+        `;
+      } catch (err) {
+        const root = document.getElementById('app');
+        if (root) {
+          root.innerHTML = `<div class="p-6 text-center text-xs font-bold text-rose-700">تعذر عرض الواجهة حالياً؛ أعد تحميل الصفحة.</div>`;
+        }
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
